@@ -160,6 +160,9 @@ def cambiar_parametros():
     try:
         nuevo_min = float(input("Nuevo umbral mínimo (%): "))
         nuevo_max = float(input("Nuevo umbral máximo (%): "))
+        if not (0 <= nuevo_min <= 100) or not (0 <= nuevo_max <= 100):
+            print("Los umbrales deben estar entre 0 % y 100 %.")
+            return
         if nuevo_min >= nuevo_max:
             print("El mínimo debe ser menor que el máximo.")
             return
