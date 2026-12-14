@@ -1,6 +1,7 @@
 import random
 import time
 from datetime import datetime
+import matplotlib.pyplot as plt
 
 # ---------- Configuración ----------
 CONFIG_CULTIVOS = (
@@ -89,6 +90,65 @@ def llenado_automatico():
                       f'a {CAPACIDAD_MAX_ESTANQUE} L', ARCHIVO_LOG)
             print(f"[LLENADO] {fruta}: {anterior} L -> {CAPACIDAD_MAX_ESTANQUE} L")
 
+# ---------- Gráficos ----------
+
+def _dibujar_grafico(datos, titulo, nombre_pdf):
+    if not datos:
+        print(f"[GRÁFICO] Sin datos para '{titulo}'. Se omite.")
+        return
+
+    series = {}
+    for fecha, fruta, humedad in datos:
+        series.setdefault(fruta, []).append((fecha, humedad))
+
+    fig, ax = plt.subplots(figsize=(10, 5))
+
+    for fruta, valores in series.items():
+        tiempos = [f for f, _ in valores]
+        humedades_y = [v for _, v in valores]
+        ax.plot(tiempos, humedades_y, marker="o", label=fruta)
+
+    for fruta in series:
+        ax.axhline(umbrales_minimos[fruta], linestyle="--", linewidth=0.8,
+                   alpha=0.4, label=f"{fruta} min")
+        ax.axhline(umbrales_maximos[fruta], linestyle=":", linewidth=0.8,
+                   alpha=0.4, label=f"{fruta} max")
+
+    ax.set_title(titulo)
+    ax.set_xlabel("Hora de la medición")
+    ax.set_ylabel("Humedad (%)")
+    ax.grid(True, alpha=0.3)
+    ax.legend(fontsize=7, ncol=2)
+
+    fig.autofmt_xdate()
+    fig.tight_layout()
+
+    try:
+        fig.savefig(nombre_pdf, format="pdf")
+        print(f"[GRÁFICO] Guardado en '{nombre_pdf}'")
+    except OSError as e:
+        print(f"[ERROR] No se pudo guardar '{nombre_pdf}': {e}")
+    finally:
+        plt.close(fig)
+
+
+def generar_graficos(inicio_ultima_simulacion=0):
+    if not historial_mediciones:
+        print("[GRÁFICO] No hay mediciones aún. Ejecuta una simulación primero.")
+        return
+
+    _dibujar_grafico(
+        historial_mediciones,
+        "Evolución de la humedad - Histórico completo",
+        "grafico_humedades_total.pdf"
+    )
+    datos_ultima = historial_mediciones[inicio_ultima_simulacion:]
+    _dibujar_grafico(
+        datos_ultima,
+        "Evolución de la humedad - Última simulación",
+        "grafico_humedades_ultima.pdf"
+    )
+
 # ---------- Persistencia ----------
 
 def escritura(texto, nombre_archivo):
@@ -126,28 +186,27 @@ def print_humedades():
     print()
 
 # ---------- Simulación ----------
-
-def simulacion(pasos=5):
+def simulacion(pasos=20):
     print('Comenzando la simulación...')
     print_humedades()
+
+    inicio = len(historial_mediciones)   # ← marca de inicio de esta simulación
+
     for paso in range(pasos):
-        llenado_automatico() #Nivel estanque
+        llenado_automatico()
         entorno()
         print(f"\n>>> Paso {paso + 1}")
         for fruta in humedades:
             lectura = leer_humedad(fruta)
             historial_mediciones.append((datetime.now(), fruta, lectura))
-            #  Empezar a regar
+
             if not riego_activo[fruta] and humedad_baja(fruta, lectura):
                 riego_activo[fruta] = True
                 print(f"[VÁLVULA] {fruta}: ABIERTA (lectura={lectura:.1f}% < {umbrales_minimos[fruta]})")
-
-            #  Parar de regar
             elif riego_activo[fruta] and humedad_alta(fruta, lectura):
                 riego_activo[fruta] = False
                 print(f"[VÁLVULA] {fruta}: CERRADA (lectura={lectura:.1f}% > {umbrales_maximos[fruta]})")
 
-            #   Si esta regando, continuar regando
             if riego_activo[fruta]:
                 rego = regar(fruta)
                 registrar_evento(fruta, rego, lectura)
@@ -159,8 +218,10 @@ def simulacion(pasos=5):
                 })
         print_humedades()
         time.sleep(0.5)
-    print("Simulación finalizada.")
 
+    # Generar los dos PDFs al final
+    generar_graficos(inicio)
+    print("Simulación finalizada.")
 
 # ---------- Cambiar parámetros ----------
 
