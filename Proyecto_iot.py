@@ -41,9 +41,7 @@ def leer_agua(fruta):
 
 
 def leer_humedad(fruta):
-    """Devuelve la humedad actual de una zona (con ruido de sensor)."""
-    ruido = random.randint(-2, 2)
-    return max(0.0, min(100.0, humedades[fruta] + ruido))
+    return humedades[fruta]
 
 
 # ---------- Acciones ----------
@@ -54,14 +52,16 @@ def usar_agua(fruta):
         return True
     return False
 
-
-def regar(fruta):
-    """Riega si hay agua suficiente. Devuelve True si regó."""
-    if usar_agua(fruta):
-        humedades[fruta] = min(100.0, humedades[fruta] + INCREMENTO_HUMEDAD)
-        return True
-    return False
-
+def regar(fruta, lectura):
+    if not usar_agua(fruta):
+        return False
+    maximo = umbrales_maximos[fruta]
+    margen_sup = maximo - lectura
+    delta = min(INCREMENTO_HUMEDAD, margen_sup)
+    if delta <= 0:
+        return False
+    humedades[fruta] = min(maximo, humedades[fruta] + delta)
+    return True
 
 def entorno():
     """Evapotranspiración: la humedad baja sola con el tiempo."""
@@ -75,7 +75,7 @@ def entorno():
 
 
 def humedad_baja(fruta, lectura):
-    return lectura < umbrales_minimos[fruta]
+    return lectura <= umbrales_minimos[fruta]
 
 
 def humedad_alta(fruta, lectura):
@@ -208,7 +208,7 @@ def simulacion(pasos=20):
                 print(f"[VÁLVULA] {fruta}: CERRADA (lectura={lectura:.1f}% > {umbrales_maximos[fruta]})")
 
             if riego_activo[fruta]:
-                rego = regar(fruta)
+                rego = regar(fruta,lectura)
                 registrar_evento(fruta, rego, lectura)
                 eventos_riego.append({
                     "fruta": fruta,
