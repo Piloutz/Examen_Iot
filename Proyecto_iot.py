@@ -3,8 +3,20 @@ import time
 from datetime import datetime
 
 # ---------- Configuración ----------
-umbrales_minimos = {"vinas": 18.0, "paltos": 25.0, "tomate": 28.0}
-umbrales_maximos = {"vinas": 28.0, "paltos": 38.0, "tomate": 42.0}
+CONFIG_CULTIVOS = (
+    ("vinas",  18.0, 28.0),
+    ("paltos", 25.0, 38.0),
+    ("tomate", 28.0, 42.0),
+)
+
+umbrales_minimos = {}
+for nombre, minimo, maximo in CONFIG_CULTIVOS:
+    umbrales_minimos[nombre] = minimo
+
+umbrales_maximos = {}
+for nombre, minimo, maximo in CONFIG_CULTIVOS:
+    umbrales_maximos[nombre] = maximo
+
 
 humedades = {"vinas": 0.0, "paltos": 0.0, "tomate": 0.0}
 
