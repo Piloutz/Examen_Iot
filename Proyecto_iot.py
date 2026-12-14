@@ -17,6 +17,8 @@ umbrales_maximos = {}
 for nombre, minimo, maximo in CONFIG_CULTIVOS:
     umbrales_maximos[nombre] = maximo
 
+historial_mediciones = []
+eventos_riego = []
 
 humedades = {"vinas": 0.0, "paltos": 0.0, "tomate": 0.0}
 
@@ -121,7 +123,12 @@ def simulacion(pasos=5):
             if humedad_baja(fruta):
                 rego = regar(fruta)
                 registrar_evento(fruta, rego, h)
-
+                historial_mediciones.append((datetime.now(), fruta, h))
+                eventos_riego.append({
+                    "fruta": fruta,
+                    "rego": rego,
+                    "humedad": h
+                })
         print_humedades()
         time.sleep(0.5)
     print("Simulación finalizada.")
