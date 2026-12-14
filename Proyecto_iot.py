@@ -83,8 +83,11 @@ def humedad_alta(fruta, lectura):
 # ---------- Persistencia ----------
 
 def escritura(texto, nombre_archivo):
-    with open(nombre_archivo, 'a', encoding='utf-8') as archivo:
-        archivo.write(texto + '\n')
+    try:
+        with open(nombre_archivo, 'a', encoding='utf-8') as archivo:
+            archivo.write(texto + '\n')
+    except OSError as e:
+        print(f'[ERROR] No se pudo escribir en {nombre_archivo}: {e}')
 
 
 def registrar_evento(fruta, rego, humedad):
