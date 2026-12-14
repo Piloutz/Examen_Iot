@@ -30,7 +30,8 @@ CONSUMO_POR_RIEGO = 10
 INCREMENTO_HUMEDAD = 5
 ARCHIVO_LOG = "registro_riego.txt"
 
-
+CAPACIDAD_MAX_ESTANQUE = 2000
+UMBRAL_LLENADO = 0.20   # 20 %
 
 # ---------- Lecturas ----------
 
@@ -79,6 +80,14 @@ def humedad_baja(fruta, lectura):
 def humedad_alta(fruta, lectura):
     return lectura > umbrales_maximos[fruta]
 
+def llenado_automatico():
+    for fruta in estanque:
+        if estanque[fruta] < CAPACIDAD_MAX_ESTANQUE * UMBRAL_LLENADO:
+            anterior = estanque[fruta]
+            estanque[fruta] = CAPACIDAD_MAX_ESTANQUE
+            escritura(f'[LLENADO AUTO] {fruta} rellenado de {anterior} L '
+                      f'a {CAPACIDAD_MAX_ESTANQUE} L', ARCHIVO_LOG)
+            print(f"[LLENADO] {fruta}: {anterior} L -> {CAPACIDAD_MAX_ESTANQUE} L")
 
 # ---------- Persistencia ----------
 
@@ -122,6 +131,7 @@ def simulacion(pasos=5):
     print('Comenzando la simulación...')
     print_humedades()
     for paso in range(pasos):
+        llenado_automatico() #Nivel estanque
         entorno()
         print(f"\n>>> Paso {paso + 1}")
         for fruta in humedades:
