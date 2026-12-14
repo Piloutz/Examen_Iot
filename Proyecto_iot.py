@@ -24,6 +24,8 @@ humedades = {"vinas": 0.0, "paltos": 0.0, "tomate": 0.0}
 
 estanque = {"vinas": 2000, "paltos": 2000, "tomate": 2000}
 
+riego_activo = {"vinas": False, "paltos": False, "tomate": False}
+
 CONSUMO_POR_RIEGO = 10
 INCREMENTO_HUMEDAD = 5
 ARCHIVO_LOG = "registro_riego.txt"
@@ -70,12 +72,12 @@ def entorno():
             humedades[fruta] = 0.0
 
 
-def humedad_baja(fruta):
-    return humedades[fruta] < umbrales_minimos[fruta]
+def humedad_baja(fruta, lectura):
+    return lectura < umbrales_minimos[fruta]
 
 
-def humedad_alta(fruta):
-    return humedades[fruta] > umbrales_maximos[fruta]
+def humedad_alta(fruta, lectura):
+    return lectura > umbrales_maximos[fruta]
 
 
 # ---------- Persistencia ----------
@@ -104,11 +106,12 @@ def registrar_evento(fruta, rego, humedad):
 def print_humedades():
     print("\n--- Estado actual ---")
     for fruta in humedades:
-        print(f'{fruta:>7}: humedad {humedades[fruta]:.1f}%  |  '
-              f'barril {estanque[fruta]} L  |  '
-              f'rango [{umbrales_minimos[fruta]}-{umbrales_maximos[fruta]}]')
+        estado = "ON " if riego_activo[fruta] else "OFF"
+        print(f'{fruta:>7}: humedad {humedades[fruta]:5.1f}%  |  '
+              f'barril {estanque[fruta]:>4} L  |  '
+              f'rango [{umbrales_minimos[fruta]}-{umbrales_maximos[fruta]}]  |  '
+              f'válvula {estado}')
     print()
-
 
 # ---------- Simulación ----------
 
@@ -119,15 +122,27 @@ def simulacion(pasos=5):
         entorno()
         print(f"\n>>> Paso {paso + 1}")
         for fruta in humedades:
-            h = leer_humedad(fruta)
-            if humedad_baja(fruta):
+            lectura = leer_humedad(fruta)
+            historial_mediciones.append((datetime.now(), fruta, lectura))
+            #  Empezar a regar
+            if not riego_activo[fruta] and humedad_baja(fruta, lectura):
+                riego_activo[fruta] = True
+                print(f"[VÁLVULA] {fruta}: ABIERTA (lectura={lectura:.1f}% < {umbrales_minimos[fruta]})")
+
+            #  Parar de regar
+            elif riego_activo[fruta] and humedad_alta(fruta, lectura):
+                riego_activo[fruta] = False
+                print(f"[VÁLVULA] {fruta}: CERRADA (lectura={lectura:.1f}% > {umbrales_maximos[fruta]})")
+
+            #   Si esta regando, continuar regando
+            if riego_activo[fruta]:
                 rego = regar(fruta)
-                registrar_evento(fruta, rego, h)
-                historial_mediciones.append((datetime.now(), fruta, h))
+                registrar_evento(fruta, rego, lectura)
                 eventos_riego.append({
                     "fruta": fruta,
                     "rego": rego,
-                    "humedad": h
+                    "humedad": lectura,
+                    "valvula": "ON"
                 })
         print_humedades()
         time.sleep(0.5)
